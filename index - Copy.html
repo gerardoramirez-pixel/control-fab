@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control FAB | Kärcher Professional</title>
+    <style>
+        :root {
+            --karcher-yellow: #FFED00;
+            --bg-main: #000000;
+            --card-bg: rgba(30, 41, 59, 0.8);
+            --text-main: #ffffff;
+            --transition-speed: 0.8s;
+            --danger: #ff4d4d;
+            --danger-bg: rgba(255, 77, 77, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* HEADER - LOGO GRANDE EN CAJA AMARILLA */
+        header {
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            background: #000;
+            height: 115px;
+            border-bottom: 5px solid var(--karcher-yellow);
+            z-index: 100;
+        }
+
+        .logo-box {
+            background: var(--karcher-yellow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 50px;
+        }
+
+        .logo-box img { height: 75px; display: block; }
+
+        .info-header {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-right: 45px;
+            text-align: right;
+        }
+
+        #full-date { font-size: 18px; color: var(--karcher-yellow); font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        #clock { font-size: 40px; font-weight: 800; font-family: monospace; line-height: 1.1; }
+
+        /* LAYOUT PRINCIPAL */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1.55fr 1fr;
+            gap: 25px;
+            padding: 25px;
+            flex-grow: 1;
+        }
+
+        /* CARRUSEL INFINITO */
+        .carousel-panel {
+            position: relative;
+            background: #111;
+            border-radius: 35px;
+            overflow: hidden;
+            border: 2px solid #333;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+
+        .carousel-track { display: flex; height: 100%; }
+
+        .slide {
+            min-width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .slide::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.88);
+            z-index: 1;
+        }
+
+        .slide-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide-content img {
+            width: 170px;
+            height: 170px;
+            margin-bottom: 25px;
+            filter: drop-shadow(0 0 20px rgba(255, 237, 0, 0.4));
+        }
+
+        .slide-content h2 { font-size: 4rem; color: var(--karcher-yellow); margin-bottom: 10px; font-weight: 900; }
+        .slide-content p { font-size: 1.5rem; margin-bottom: 30px; color: #bbb; }
+
+        /* NAVEGACIÓN CARRUSEL */
+        .nav-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 65px; height: 65px; border-radius: 50%;
+            font-size: 35px; cursor: pointer; z-index: 10;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.3s;
+        }
+        .nav-arrow:hover { background: var(--karcher-yellow); color: black; }
+        .arrow-left { left: 25px; }
+        .arrow-right { right: 25px; }
+
+        /* GRID BOTONERA DERECHA */
+        .shortcuts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .btn-card {
+            background: #1a2433;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: 0.3s;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .btn-card:hover { border-color: var(--karcher-yellow); background: #24334a; transform: translateY(-5px); }
+        .btn-card img { width: 85px; height: 85px; margin-bottom: 15px; }
+        .btn-card span { font-size: 16px; font-weight: 800; text-transform: uppercase; color: white; letter-spacing: 1px; }
+
+        .btn-mail { border-color: rgba(239, 68, 68, 0.6) !important; }
+        .btn-mail span { color: #ff4d4d; }
+
+        /* BOTÓN DE ACCIÓN */
+        .action-btn {
+            background: var(--karcher-yellow);
+            color: #000;
+            border: none;
+            padding: 20px 60px;
+            font-size: 24px;
+            font-weight: 900;
+            border-radius: 18px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            text-transform: uppercase;
+        }
+
+        /* MODAL / SUBMENÚ ÁREAS */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(15px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #0a0c10;
+            width: 90%;
+            max-width: 1100px;
+            border-radius: 50px;
+            border: 3px solid var(--karcher-yellow);
+            padding: 60px 40px;
+            position: relative;
+            text-align: center;
+            max-height: 92vh;
+            overflow: auto;
+        }
+
+        .areas-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; }
+        
+        .area-btn {
+            background: #151b26;
+            padding: 40px 20px;
+            border-radius: 25px;
+            border: 1px solid #333;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            transition: 0.3s;
+            min-height: 120px;
+        }
+
+        .area-btn:hover { background: var(--karcher-yellow); color: black; transform: scale(1.05); }
+        .area-btn .emoji { font-size: 65px; display: block; line-height: 1; }
+        .area-btn .label { font-size: 1.6rem; font-weight: 900; text-transform: uppercase; }
+
+        .cabinas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 20px; }
+        .cabinas-grid .area-btn { padding: 25px; font-size: 2.2rem; min-height: 92px; }
+
+        .close-modal { position: absolute; top: 25px; right: 40px; font-size: 50px; cursor: pointer; color: #444; }
+        .btn-back { margin-top: 30px; background: transparent; color: var(--karcher-yellow); border: 2px solid var(--karcher-yellow); padding: 15px 35px; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 1.1rem; }
+
+        .bg-vs { background-image: url('images/placeholder-vscreen.jpg'); }
+        .bg-bf { background-image: url('images/placeholder-backflush.jpg'); }
+        .bg-od { background-image: url('images/placeholder-ordenes.jpg'); }
+        .bg-pt { background-image: url('images/placeholder-partes.jpg'); }
+
+        .progress-bar { position: absolute; bottom: 0; left: 0; height: 8px; background: var(--karcher-yellow); width: 0%; z-index: 5; }
+
+        /* REPORTAR PROBLEMA */
+        .report-wrap {
+            display: grid;
+            gap: 18px;
+            margin-top: 18px;
+        }
+
+        .report-step {
+            background: #151b26;
+            border: 1px solid #333;
+            border-radius: 24px;
+            padding: 22px;
+            text-align: left;
+        }
+
+        .report-step h3 {
+            color: var(--karcher-yellow);
+            font-size: 1.15rem;
+            margin-bottom: 14px;
+            letter-spacing: 0.5px;
+        }
+
+        .mini-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .mini-grid .area-btn {
+            min-height: 92px;
+            padding: 18px;
+            border-radius: 18px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .report-input {
+            width: 100%;
+            background: #0b0f16;
+            color: white;
+            border: 1px solid #3a3f4b;
+            border-radius: 16px;
+            padding: 18px 16px;
+            font-size: 1.05rem;
+            outline: none;
+        }
+
+        .report-input:focus { border-color: var(--karcher-yellow); box-shadow: 0 0 0 3px rgba(255,237,0,0.12); }
+
+        .small-btn {
+            border: none;
+            background: #24334a;
+            color: white;
+            padding: 16px 20px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .small-btn:hover { background: #31435f; }
+        .small-btn.alt { background: rgba(255, 77, 77, 0.15); border: 1px solid rgba(255, 77, 77, 0.5); }
+        .small-btn.alt:hover { background: rgba(255, 77, 77, 0.25); }
+
+        .report-summary {
+            border: 1px dashed rgba(255,237,0,0.35);
+            border-radius: 18px;
+            padding: 16px;
+            color: #d7d7d7;
+            line-height: 1.5;
+            font-size: 0.98rem;
+            text-align: left;
+        }
+
+        .manual-pad {
+            display: none;
+            margin-top: 16px;
+            background: #0b0f16;
+            border: 1px solid #3a3f4b;
+            border-radius: 20px;
+            padding: 18px;
+        }
+
+        .manual-pad .pad-display {
+            width: 100%;
+            background: #111826;
+            border: 1px solid #3a3f4b;
+            color: white;
+            border-radius: 16px;
+            padding: 18px 16px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-family: monospace;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        .pad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .pad-key {
+            border: none;
+            background: #1a2433;
+            color: white;
+            border-radius: 16px;
+            padding: 18px 0;
+            font-size: 1.25rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .pad-key:hover { background: #24334a; }
+        .pad-key.danger { background: rgba(255, 77, 77, 0.15); border: 1px solid rgba(255, 77, 77, 0.45); }
+        .pad-key.danger:hover { background: rgba(255, 77, 77, 0.25); }
+        .pad-key.ok { background: rgba(255, 237, 0, 0.9); color: #000; }
+        .pad-key.ok:hover { background: var(--karcher-yellow); }
+
+        .report-footer {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        .muted {
+            color: #9aa3b2;
+            font-size: 0.95rem;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard { grid-template-columns: 1fr; overflow: auto; }
+            body { overflow: auto; }
+        }
+
+        @media (max-width: 900px) {
+            .areas-grid { grid-template-columns: repeat(2, 1fr); }
+            .cabinas-grid { grid-template-columns: repeat(2, 1fr); }
+            .mini-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .slide-content h2 { font-size: 2.6rem; }
+            .slide-content p { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-box">
+        <img src="icons/karcher_logo.png" alt="KÄRCHER">
+    </div>
+    <div class="info-header">
+        <div id="full-date">...</div>
+        <div id="clock">00:00:00</div>
+    </div>
+</header>
+
+<div class="dashboard">
+    <div class="carousel-panel">
+        <button class="nav-arrow arrow-left" id="prevBtn">&#8249;</button>
+        <button class="nav-arrow arrow-right" id="nextBtn">&#8250;</button>
+
+        <div class="carousel-track" id="track">
+            <div class="slide bg-vs" data-index="0">
+                <div class="slide-content">
+                    <img src="icons/vscreen.png" alt="VScreen">
+                    <h2>VSCREEN</h2>
+                    <p>Identificación de personal en piso</p>
+                    <button class="action-btn" onclick="go(0)">ACCEDER</button>
+                </div>
+            </div>
+            <div class="slide bg-bf" data-index="1">
+                <div class="slide-content">
+                    <img src="icons/backflush.png" alt="Backflush">
+                    <h2>BACKFLUSH</h2>
+                    <p>Selecciona tu área de trabajo actual</p>
+                    <button class="action-btn" onclick="openBackflush()">ELEGIR ÁREA</button>
+                </div>
+            </div>
+            <div class="slide bg-od" data-index="2">
+                <div class="slide-content">
+                    <img src="icons/ordenes.png" alt="Órdenes">
+                    <h2>ORDENES</h2>
+                    <p>Reportar órdenes no cargadas</p>
+                    <button class="action-btn" onclick="go(2)">REPORTAR</button>
+                </div>
+            </div>
+            <div class="slide bg-pt" data-index="3">
+                <div class="slide-content">
+                    <img src="icons/partes.png" alt="Números Parte">
+                    <h2>NÚMEROS PARTE</h2>
+                    <p>Consulta de Soldadura y Pintura</p>
+                    <button class="action-btn" onclick="go(3)">CONSULTAR</button>
+                </div>
+            </div>
+        </div>
+        <div class="progress-bar" id="progress"></div>
+    </div>
+
+    <div class="shortcuts-grid">
+        <div class="btn-card" onclick="go(0)">
+            <img src="icons/vscreen.png" alt="VScreen">
+            <span>VScreen</span>
+        </div>
+        <div class="btn-card" onclick="openBackflush()">
+            <img src="icons/backflush.png" alt="Backflush">
+            <span>Backflush</span>
+        </div>
+        <div class="btn-card" onclick="go(2)">
+            <img src="icons/ordenes.png" alt="Órdenes">
+            <span>Órdenes</span>
+        </div>
+        <div class="btn-card" onclick="go(3)">
+            <img src="icons/partes.png" alt="N. Parte">
+            <span>N. Parte</span>
+        </div>
+        <div class="btn-card" onclick="go(4)">
+            <img src="icons/revision.png" alt="Revisiones">
+            <span>Revisiones</span>
+        </div>
+        <div class="btn-card btn-mail" onclick="openReport()">
+            <img src="icons/mail.png" alt="Reportar Problema">
+            <span>Reportar Problema</span>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalBackflush">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeBackflush()">&times;</span>
+        
+        <div id="menuAreas">
+            <h2 style="color: var(--karcher-yellow); font-size: 3rem; margin-bottom: 40px; font-weight: 900;">¿EN QUÉ ÁREA ESTÁS?</h2>
+            <div class="areas-grid">
+                <div class="area-btn" onclick="showSub('menuSoldadura')">
+                    <span class="emoji">👨‍🏭</span>
+                    <span class="label">SOLDADURA</span>
+                </div>
+                <div class="area-btn" onclick="showSub('menuLaminas')">
+                    <span class="emoji">📏</span>
+                    <span class="label">LÁMINAS</span>
+                </div>
+                <div class="area-btn" onclick="openUrl('467757088', true)">
+                    <span class="emoji">⚡</span>
+                    <span class="label">PINTURA</span>
+                </div>
+                <div class="area-btn" onclick="showSub('menuCoil')">
+                    <span class="emoji">🌀</span>
+                    <span class="label">COIL</span>
+                </div>
+                <div class="area-btn" onclick="showSub('menuTubo')">
+                    <span class="emoji">🔩</span>
+                    <span class="label">TUBO</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="menuSoldadura" style="display:none;">
+            <h2 style="color: var(--karcher-yellow); font-size: 2.5rem; margin-bottom: 20px;">CABINAS SOLDADURA</h2>
+            <div class="cabinas-grid">
+                <button class="area-btn" onclick="openUrl('474463981', true)">1</button>
+                <button class="area-btn" onclick="openUrl('691875183', true)">2</button>
+                <button class="area-btn" onclick="openUrl('833456428', true)">3</button>
+                <button class="area-btn" onclick="openUrl('2122961992', true)">4</button>
+                <button class="area-btn" onclick="openUrl('1669155652', true)">5</button>
+                <button class="area-btn" onclick="openUrl('1968404069', true)">6</button>
+                <button class="area-btn" onclick="openUrl('58960517', true)">7</button>
+                <button class="area-btn" onclick="openUrl('239594534', true)">8</button>
+            </div>
+            <button class="btn-back" onclick="resetModal()">Volver</button>
+        </div>
+
+        <div id="menuLaminas" style="display:none;">
+            <h2 style="color: var(--karcher-yellow); font-size: 2.5rem; margin-bottom: 20px;">LÁMINAS</h2>
+            <div class="areas-grid">
+                <button class="area-btn" onclick="openUrl('942696484', true)"><span class="emoji">🎯</span><span class="label">LASER</span></button>
+                <button class="area-btn" onclick="openUrl('1372641121', true)"><span class="emoji">📐</span><span class="label">DOBLEZ</span></button>
+            </div>
+            <button class="btn-back" onclick="resetModal()">Volver</button>
+        </div>
+
+        <div id="menuCoil" style="display:none;">
+            <h2 style="color: var(--karcher-yellow); font-size: 2.5rem; margin-bottom: 20px;">COIL</h2>
+            <div class="areas-grid">
+                <button class="area-btn" onclick="openUrl('1605835610', true)">TRO</button>
+                <button class="area-btn" onclick="openUrl('239669647', true)">LÍNEA</button>
+            </div>
+            <button class="btn-back" onclick="resetModal()">Volver</button>
+        </div>
+
+        <div id="menuTubo" style="display:none;">
+            <h2 style="color: var(--karcher-yellow); font-size: 2.5rem; margin-bottom: 20px;">TUBO</h2>
+            <div class="areas-grid">
+                <button class="area-btn" onclick="openUrl('235882910', true)">CORTADORA</button>
+                <button class="area-btn" onclick="openUrl('555970497', true)">DOBLADORA</button>
+                <button class="area-btn" onclick="openUrl('826835015', true)">ROBOT</button>
+            </div>
+            <button class="btn-back" onclick="resetModal()">Volver</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalReport">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeReport()">&times;</span>
+
+        <div id="reportMenuTipo">
+            <h2 style="color: var(--karcher-yellow); font-size: 3rem; margin-bottom: 18px; font-weight: 900;">REPORTAR PROBLEMA</h2>
+            <p class="muted" style="margin-bottom: 24px;">Selecciona primero el tipo de equipo o sistema donde apareció el problema</p>
+            <div class="mini-grid">
+                <div class="area-btn" onclick="setReportTipo('Visual Factory')">
+                    <span class="emoji">🖥️</span>
+                    <span class="label">VISUAL FACTORY</span>
+                </div>
+                <div class="area-btn" onclick="setReportTipo('Computadora')">
+                    <span class="emoji">💻</span>
+                    <span class="label">COMPUTADORA</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="reportMenuArea" style="display:none;">
+            <h2 style="color: var(--karcher-yellow); font-size: 2.5rem; margin-bottom: 18px; font-weight: 900;">¿EN QUÉ ÁREA OCURRIÓ?</h2>
+            <div class="areas-grid">
+                <div class="area-btn" onclick="setReportArea('Soldadura')">
+                    <span class="emoji">👨‍🏭</span>
+                    <span class="label">SOLDADURA</span>
+                </div>
+                <div class="area-btn" onclick="setReportArea('Láminas')">
+                    <span class="emoji">📏</span>
+                    <span class="label">LÁMINAS</span>
+                </div>
+                <div class="area-btn" onclick="setReportArea('Pintura')">
+                    <span class="emoji">⚡</span>
+                    <span class="label">PINTURA</span>
+                </div>
+                <div class="area-btn" onclick="setReportArea('Coil')">
+                    <span class="emoji">🌀</span>
+                    <span class="label">COIL</span>
+                </div>
+                <div class="area-btn" onclick="setReportArea('Tubo')">
+                    <span class="emoji">🔩</span>
+                    <span class="label">TUBO</span>
+                </div>
+            </div>
+            <button class="btn-back" onclick="reportBack('reportMenuTipo')">Volver</button>
+        </div>
+
+        <div id="reportMenuProblema" style="display:none;">
+            <h2 style="color: var(--karcher-yellow); font-size: 2.5rem; margin-bottom: 18px; font-weight: 900;">TIPO DE PROBLEMA</h2>
+            <div class="areas-grid">
+                <div class="area-btn" onclick="setReportProblema('Número de parte no encontrado')">
+                    <span class="emoji">❓</span>
+                    <span class="label">NO ENCONTRADO</span>
+                </div>
+                <div class="area-btn" onclick="setReportProblema('Número de parte con dibujo incorrecto')">
+                    <span class="emoji">📝</span>
+                    <span class="label">DIBUJO INCORRECTO</span>
+                </div>
+                <div class="area-btn" onclick="setReportProblema('Número de parte sin orden cargada')">
+                    <span class="emoji">📄</span>
+                    <span class="label">SIN ORDEN</span>
+                </div>
+                <div class="area-btn" onclick="setReportProblema('Número de parte confuso')">
+                    <span class="emoji">🧩</span>
+                    <span class="label">CONFUSO</span>
+                </div>
+                <div class="area-btn" onclick="setReportProblema('Otro')">
+                    <span class="emoji">⚠️</span>
+                    <span class="label">OTRO</span>
+                </div>
+            </div>
+            <button class="btn-back" onclick="reportBack('reportMenuArea')">Volver</button>
+        </div>
+
+        <div id="reportMenuParte" style="display:none;">
+            <h2 style="color: var(--karcher-yellow); font-size: 2.5rem; margin-bottom: 18px; font-weight: 900;">NÚMERO DE PARTE</h2>
+            <p class="muted" id="reportContext" style="margin-bottom: 18px;"></p>
+
+            <div class="report-wrap">
+                <div class="report-step">
+                    <h3>1) Buscar en base de datos</h3>
+                    <div class="form-row">
+                        <input class="report-input" id="parteSearch" list="partesOptions" placeholder="Escribe o selecciona un número de parte" autocomplete="off">
+                        <button class="small-btn" onclick="setParteFromSearch()">Usar</button>
+                    </div>
+                    <datalist id="partesOptions"></datalist>
+                    <div class="report-footer">
+                        <button class="small-btn alt" onclick="toggleManualPad()">Captura manual</button>
+                        <button class="small-btn" onclick="refreshPartes()">Actualizar base</button>
+                    </div>
+                    <p class="muted">Si el número no aparece en la base, se puede capturar manualmente con el formato 0.000-000.0</p>
+                </div>
+
+                <div class="manual-pad" id="manualPad">
+                    <div class="report-step" style="padding: 0; background: transparent; border: none; margin-bottom: 16px;">
+                        <h3>2) Captura manual</h3>
+                        <div class="pad-display" id="manualDisplay">0.000-000.0</div>
+                        <div class="pad-grid">
+                            <button class="pad-key" onclick="padPress('1')">1</button>
+                            <button class="pad-key" onclick="padPress('2')">2</button>
+                            <button class="pad-key" onclick="padPress('3')">3</button>
+                            <button class="pad-key" onclick="padPress('4')">4</button>
+                            <button class="pad-key" onclick="padPress('5')">5</button>
+                            <button class="pad-key" onclick="padPress('6')">6</button>
+                            <button class="pad-key" onclick="padPress('7')">7</button>
+                            <button class="pad-key" onclick="padPress('8')">8</button>
+                            <button class="pad-key" onclick="padPress('9')">9</button>
+                            <button class="pad-key danger" onclick="padBackspace()">⌫</button>
+                            <button class="pad-key" onclick="padPress('0')">0</button>
+                            <button class="pad-key danger" onclick="padClear()">C</button>
+                        </div>
+                        <div class="report-footer">
+                            <button class="small-btn ok" onclick="useManualPart()">Usar número</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-step">
+                    <h3>3) Resumen del reporte</h3>
+                    <div class="report-summary" id="reportSummary">Aún no se ha seleccionado información.</div>
+                    <div class="report-footer">
+                        <button class="btn-back" onclick="reportBack('reportMenuProblema')" style="margin-top:0;">Volver</button>
+                        <button class="action-btn" onclick="enviarReporte()">ENVIAR REPORTE</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const urls = [
+        'https://vf-live.akad.kaercher.com/screen#/identify-person',
+        '', // Modal
+        'https://docs.google.com/spreadsheets/d/1lFOd7wbC0kfFOIQJtE_mnXf2z_gkXHsDIu9zwC_NWm0/edit',
+        'https://docs.google.com/spreadsheets/d/1tc8fvYkVAnzIvSv3hFaXthqczBP1HYiC/edit',
+        'https://docs.google.com/spreadsheets/d/1T7v7J3oNAVSkI4f29bvhBsKVowl7N1KZNCKtzFut_KE/edit'
+    ];
+
+    // ====== CONFIGURA ESTO ======
+    // URL del Web App de Apps Script para guardar reportes.
+    const APPS_SCRIPT_URL = 'https://script.google.com/a/macros/karcher.com/s/AKfycbzNdleuH6p797xCq00dLYO4LVyBH4dhLN3AgARlNu-l6IlfSNt6JmE6tzg59B6GWve3mA/exec';
+
+    // URL pública CSV de la pestaña donde guardas/consultas números de parte.
+    // Puedes publicar solo la hoja 'Partes' y pegar aquí el enlace CSV público.
+    const PARTES_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS935VBZOwLMPLKTNVGLembPbjI06dRhND3QhFSgvWD8MeFt5vSllTo9A93g1PSxPtlTO50m_JBNi_f/pub?gid=22111806&single=true&output=csv";
+
+    // Bucle Infinito
+    const track = document.getElementById('track');
+    const slides = Array.from(track.children);
+    const firstClone = slides[0].cloneNode(true);
+    const lastClone = slides[slides.length - 1].cloneNode(true);
+    track.appendChild(firstClone);
+    track.prepend(lastClone);
+
+    let counter = 1;
+    const slideDuration = 6500;
+    track.style.transform = `translateX(-100%)`;
+
+    function updateProgressBar() {
+        const bar = document.getElementById('progress');
+        bar.style.transition = 'none';
+        bar.style.width = '0%';
+        setTimeout(() => {
+            bar.style.transition = `width ${slideDuration}ms linear`;
+            bar.style.width = '100%';
+        }, 50);
+    }
+
+    function moveCarousel(direction) {
+        if (direction === 'next') counter++;
+        else counter--;
+        track.style.transition = 'transform 0.8s cubic-bezier(0.7, 0, 0.3, 1)';
+        track.style.transform = `translateX(${-100 * counter}%)`;
+        updateProgressBar();
+    }
+
+    track.addEventListener('transitionend', () => {
+        if (counter >= slides.length + 1) { track.style.transition = 'none'; counter = 1; track.style.transform = `translateX(-100%)`; }
+        if (counter <= 0) { track.style.transition = 'none'; counter = slides.length; track.style.transform = `translateX(${-100 * counter}%)`; }
+    });
+
+    let autoPlay = setInterval(() => moveCarousel('next'), slideDuration);
+    updateProgressBar();
+
+    document.getElementById('nextBtn').onclick = () => { clearInterval(autoPlay); moveCarousel('next'); autoPlay = setInterval(() => moveCarousel('next'), slideDuration); };
+    document.getElementById('prevBtn').onclick = () => { clearInterval(autoPlay); moveCarousel('prev'); autoPlay = setInterval(() => moveCarousel('next'), slideDuration); };
+
+    // Correo (se deja por compatibilidad, pero el nuevo flujo usa Sheets)
+    function sendMail() {
+        openReport();
+    }
+
+    // Modal Backflush
+    function openBackflush() { document.getElementById('modalBackflush').style.display = 'flex'; }
+    function closeBackflush() { document.getElementById('modalBackflush').style.display = 'none'; resetModal(); }
+    function showSub(id) { document.getElementById('menuAreas').style.display = 'none'; document.getElementById(id).style.display = 'block'; }
+    function resetModal() { 
+        document.getElementById('menuAreas').style.display = 'block'; 
+        ['menuSoldadura', 'menuLaminas', 'menuCoil', 'menuTubo'].forEach(id => document.getElementById(id).style.display = 'none'); 
+    }
+
+    function openUrl(val, isGid = false) {
+        let finalUrl = isGid ? `https://docs.google.com/spreadsheets/d/1WO2kcH0JH4vzA734A6FMgHn6gDxuRePjjKhIMHSAGVE/edit?gid=${val}` : val;
+        window.open(finalUrl, '_blank');
+        closeBackflush();
+    }
+
+    function go(i) { if(urls[i]) window.open(urls[i], '_blank'); }
+
+    function clock() {
+        const now = new Date();
+        document.getElementById('full-date').innerText = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        document.getElementById('clock').innerText = now.toLocaleTimeString('es-ES');
+    }
+    setInterval(clock, 1000); clock();
+
+    // ====== REPORTAR PROBLEMA ======
+    const reportState = {
+        tipo: '',
+        area: '',
+        problema: '',
+        parte: '',
+        parteFuente: ''
+    };
+
+    let partesDB = [];
+    let manualDigits = '';
+
+    const manualPad = document.getElementById('manualPad');
+    const manualDisplay = document.getElementById('manualDisplay');
+    const reportSummary = document.getElementById('reportSummary');
+    const reportContext = document.getElementById('reportContext');
+    const partesOptions = document.getElementById('partesOptions');
+    const parteSearch = document.getElementById('parteSearch');
+
+    function openReport() {
+        document.getElementById('modalReport').style.display = 'flex';
+        resetReport();
+        refreshPartes();
+    }
+
+    function closeReport() {
+        document.getElementById('modalReport').style.display = 'none';
+        resetReport();
+    }
+
+    function resetReport() {
+        reportState.tipo = '';
+        reportState.area = '';
+        reportState.problema = '';
+        reportState.parte = '';
+        reportState.parteFuente = '';
+        manualDigits = '';
+        manualPad.style.display = 'none';
+        manualDisplay.innerText = '0.000-000.0';
+        parteSearch.value = '';
+        reportSummary.innerHTML = 'Aún no se ha seleccionado información.';
+        reportContext.innerText = '';
+        showReportStep('reportMenuTipo');
+    }
+
+    function showReportStep(id) {
+        ['reportMenuTipo', 'reportMenuArea', 'reportMenuProblema', 'reportMenuParte'].forEach(x => {
+            document.getElementById(x).style.display = 'none';
+        });
+        document.getElementById(id).style.display = 'block';
+    }
+
+    function reportBack(stepId) {
+        showReportStep(stepId);
+        updateReportSummary();
+    }
+
+    function setReportTipo(tipo) {
+        reportState.tipo = tipo;
+        showReportStep('reportMenuArea');
+        updateReportSummary();
+    }
+
+    function setReportArea(area) {
+        reportState.area = area;
+        showReportStep('reportMenuProblema');
+        updateReportSummary();
+    }
+
+    function setReportProblema(problema) {
+        reportState.problema = problema;
+        showReportStep('reportMenuParte');
+        updateReportSummary();
+    }
+
+    function setParteFromSearch() {
+        const valor = (parteSearch.value || '').trim();
+        if (!valor) {
+            alert('Escribe o selecciona un número de parte');
+            return;
+        }
+        reportState.parte = valor;
+        reportState.parteFuente = 'base';
+        updateReportSummary();
+        alert('Número de parte seleccionado');
+    }
+
+    function toggleManualPad() {
+        manualPad.style.display = manualPad.style.display === 'block' ? 'none' : 'block';
+        if (manualPad.style.display === 'block') {
+            manualDigits = '';
+            manualDisplay.innerText = '0.000-000.0';
+        }
+    }
+
+    function padPress(digit) {
+        if (manualDigits.length >= 8) return;
+        manualDigits += String(digit);
+        manualDisplay.innerText = formatPartFromDigits(manualDigits);
+    }
+
+    function padBackspace() {
+        manualDigits = manualDigits.slice(0, -1);
+        manualDisplay.innerText = manualDigits.length ? formatPartFromDigits(manualDigits) : '0.000-000.0';
+    }
+
+    function padClear() {
+        manualDigits = '';
+        manualDisplay.innerText = '0.000-000.0';
+    }
+
+    function useManualPart() {
+        const formatted = formatPartFromDigits(manualDigits);
+        if (!manualDigits || formatted === '0.000-000.0') {
+            alert('Ingresa el número de parte manualmente');
+            return;
+        }
+        reportState.parte = formatted;
+        reportState.parteFuente = 'manual';
+        parteSearch.value = formatted;
+        updateReportSummary();
+        alert('Número de parte capturado manualmente');
+    }
+
+    function formatPartFromDigits(digits) {
+        const d = String(digits).replace(/\D/g, '').slice(0, 8);
+        if (!d) return '0.000-000.0';
+
+        const padded = d.padEnd(8, '_');
+        const a = padded.slice(0, 1);
+        const b = padded.slice(1, 4);
+        const c = padded.slice(4, 7);
+        const d4 = padded.slice(7, 8);
+
+        const clean = `${a}.${b}-${c}.${d4}`;
+        return clean.replace(/_/g, '');
+    }
+
+    function updateManualDisplayFromSearchValue() {
+        const digits = (parteSearch.value || '').replace(/\D/g, '');
+        if (!digits) return;
+        manualDigits = digits.slice(0, 8);
+        manualDisplay.innerText = formatPartFromDigits(manualDigits);
+    }
+
+    parteSearch.addEventListener('input', updateManualDisplayFromSearchValue);
+
+    function updateReportSummary() {
+        const tipo = reportState.tipo || '—';
+        const area = reportState.area || '—';
+        const problema = reportState.problema || '—';
+        const parte = reportState.parte || '—';
+        const fuente = reportState.parteFuente ? ` (${reportState.parteFuente === 'manual' ? 'captura manual' : 'base de datos'})` : '';
+
+        reportSummary.innerHTML = `
+            <strong>Tipo:</strong> ${tipo}<br>
+            <strong>Área:</strong> ${area}<br>
+            <strong>Problema:</strong> ${problema}<br>
+            <strong>Número de parte:</strong> ${parte}${fuente}
+        `;
+
+        reportContext.innerText = `${tipo} · ${area} · ${problema}`;
+    }
+
+    async function refreshPartes() {
+        if (!PARTES_CSV_URL || PARTES_CSV_URL.includes('PEGA_AQUI')) {
+            partesDB = [];
+            fillPartesDatalist();
+            return;
+        }
+
+        try {
+            const res = await fetch(PARTES_CSV_URL, { cache: 'no-store' });
+            const csv = await res.text();
+            const parsed = parseCsvPartes(csv);
+            partesDB = parsed;
+            fillPartesDatalist();
+        } catch (err) {
+            console.error('No se pudo cargar la base de partes:', err);
+            partesDB = [];
+            fillPartesDatalist();
+        }
+    }
+
+    function parseCsvPartes(csvText) {
+        const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const result = [];
+
+        for (const line of lines) {
+            const firstCell = line.split(',')[0].replace(/^"|"$/g, '').trim();
+            if (firstCell && firstCell.toLowerCase() !== 'numero de parte' && firstCell.toLowerCase() !== 'parte') {
+                result.push(firstCell);
+            }
+        }
+
+        return Array.from(new Set(result));
+    }
+
+    function fillPartesDatalist() {
+        partesOptions.innerHTML = '';
+        partesDB.forEach(parte => {
+            const option = document.createElement('option');
+            option.value = parte;
+            partesOptions.appendChild(option);
+        });
+    }
+
+    function buildPayload() {
+        return {
+            fecha: new Date().toISOString(),
+            tipo: reportState.tipo,
+            area: reportState.area,
+            problema: reportState.problema,
+            parte: reportState.parte,
+            parteFuente: reportState.parteFuente,
+            navegador: navigator.userAgent
+        };
+    }
+
+    async function enviarReporte() {
+        if (!reportState.tipo || !reportState.area || !reportState.problema) {
+            alert('Faltan datos del reporte');
+            return;
+        }
+
+        if (!reportState.parte) {
+            const typed = (parteSearch.value || '').trim();
+            if (typed) {
+                reportState.parte = typed;
+                reportState.parteFuente = 'base';
+            } else if (manualDigits) {
+                reportState.parte = formatPartFromDigits(manualDigits);
+                reportState.parteFuente = 'manual';
+            } else {
+                alert('Selecciona o captura el número de parte');
+                return;
+            }
+        }
+
+        const payload = buildPayload();
+
+        try {
+            if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('PEGA_AQUI')) {
+                alert('Primero pega la URL del Web App de Apps Script en el código.');
+                return;
+            }
+
+            await fetch(APPS_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'text/plain;charset=UTF-8'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            alert('Reporte enviado correctamente');
+            closeReport();
+        } catch (error) {
+            console.error(error);
+            alert('No se pudo enviar el reporte');
+        }
+    }
+
+    // Carga inicial opcional de partes
+    refreshPartes();
+</script>
+</body>
+</html>
